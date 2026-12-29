@@ -1,5 +1,5 @@
 // var: global, let: dynamic type (can switch), const: one type
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Button,
   Card,
@@ -22,6 +22,8 @@ function AllNotes({
   setCurrentNode: setCurrentNote,
 }) {
   const [notes, setNotes] = useState([]);
+  const [search, setSearch] = useState("");
+  const searchInput = useRef(null);
 
   // TODO: Consider changing to function instead of useEffect as it may improve performance
   // TODO: When creating a new note, clicking on folder does not display that note (requires another fetch)
@@ -142,9 +144,52 @@ function AllNotes({
     await fetchNotes();
   };
 
+  const query = search.trim().normalize().toLowerCase();
+  const visibleNotes = query
+    ? notes.filter((note) =>
+        (note.title ?? "").normalize().toLowerCase().includes(query),
+      )
+    : notes;
+
+  const clearSearch = () => {
+    setSearch("");
+    searchInput.current.focus();
+  };
+
   return (
     <ul className="hidden md:block max-w-[20rem] divide-y divide-gray-200 dark:divide-gray-700">
-      {notes.map((note) => (
+      <li role="presentation" className="flex items-center p-2">
+        <input
+          ref={searchInput}
+          type="text"
+          role="searchbox"
+          aria-label="Search notes by title"
+          placeholder="Search notes by title"
+          className="min-w-0 flex-1 rounded border border-gray-300 px-2 py-1 text-sm text-gray-900 focus:border-blue-500"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+              clearSearch();
+            }
+          }}
+        />
+        {search && (
+          <button
+            type="button"
+            className="ml-2 text-sm text-blue-700 hover:underline"
+            onClick={clearSearch}
+          >
+            Clear
+          </button>
+        )}
+      </li>
+      {query && visibleNotes.length === 0 && (
+        <li role="status" className="p-2 text-center text-sm text-gray-600">
+          No matching notes
+        </li>
+      )}
+      {visibleNotes.map((note) => (
         <li
           key={note._id}
           className="pb-3 sm:pb-4 hover:bg-red-500"
