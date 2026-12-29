@@ -1,5 +1,34 @@
 const API_BASE_URL = "http://localhost:5000/api";
 
+const getJSON = async (path, signal) => {
+  const response = await fetch(`${API_BASE_URL}${path}`, { signal });
+  if (!response.ok) {
+    throw new Error(`GET ${path} failed with status ${response.status}`);
+  }
+  return response.json();
+};
+
+export const getNotes = async (folderId, signal) => {
+  if (folderId === "") return getJSON("/markdown", signal);
+
+  const ids = await getJSON(`/folder/${folderId}/notes`, signal);
+  // The folder stores IDs in display order, but requests can finish in any order.
+  const notes = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        return await getJSON(`/markdown/${id}`, signal);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        console.error("Error loading note:", error);
+        return null;
+      }
+    }),
+  );
+
+  // A deleted note can still be referenced by a folder and return JSON null.
+  return notes.filter((note) => note !== null);
+};
+
 export const createMarkdownFile = async (filename) => {
   const response = await fetch(`${API_BASE_URL}/markdown`, {
     method: "POST",
