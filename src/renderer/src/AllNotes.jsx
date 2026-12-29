@@ -2,16 +2,15 @@
 import React, { useEffect, useState } from "react";
 import {
   Button,
-  Card,
   Dialog,
   DialogBody,
   DialogHeader,
   DialogFooter,
-  List,
   ListItem,
   ListItemPrefix,
 } from "@material-tailwind/react";
-import { FolderIcon, WrenchIcon, TrashIcon } from "@heroicons/react/24/solid";
+import { FolderIcon } from "@heroicons/react/24/solid";
+import ContextMenu, { useContextMenu } from "./ContextMenu";
 const API_BASE_URL = "http://localhost:5000/api";
 import "../../input.css";
 import { deleteMarkdownFile, updateMarkdownFile } from "./backend/app";
@@ -85,40 +84,9 @@ function AllNotes({
     }
   };
 
-  // hide context menu when there is a left click detected
-  useEffect(() => {
-    if (eventOnClick && eventOnClick.type !== "contextmenu") {
-      hideContextMenu();
-    }
-  }, [eventOnClick]);
-
-  const [openNoteContextMenu, setOpenNoteContextMenu] = useState(false);
-
-  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const { position, showContextMenu } = useContextMenu(eventOnClick);
   const [selectedNoteId, setSelectedNoteId] = useState("");
   const [currentName, setCurrentName] = useState("");
-
-  const showContextMenu = (event, selectedNoteId, selectedNoteName) => {
-    // Disable the default context menu
-    event.preventDefault();
-
-    setOpenNoteContextMenu(false);
-    const newPosition = {
-      x: event.pageX,
-      y: event.pageY,
-    };
-
-    setSelectedNoteId(selectedNoteId);
-    setCurrentName(selectedNoteName);
-
-    setPosition(newPosition);
-    setOpenNoteContextMenu(true);
-  };
-
-  // Hide the custom context menu
-  const hideContextMenu = () => {
-    setOpenNoteContextMenu(false);
-  };
 
   const deleteSelectedNote = () => {
     deleteMarkdownFile(selectedNoteId);
@@ -149,9 +117,11 @@ function AllNotes({
           key={note._id}
           className="pb-3 sm:pb-4 hover:bg-red-500"
           onClick={() => setCurrentNote(note._id)}
-          onContextMenu={(event) =>
-            showContextMenu(event, note._id, note.title)
-          }
+          onContextMenu={(event) => {
+            setSelectedNoteId(note._id);
+            setCurrentName(note.title);
+            showContextMenu(event);
+          }}
         >
           <div className="flex items-center space-x-4 rtl:space-x-reverse">
             <div className="flex-1 min-w-0">
@@ -170,36 +140,18 @@ function AllNotes({
           </div>
         </li>
       ))}
-      {openNoteContextMenu && (
-        <Card
-          style={{ top: position.y, left: position.x, position: "absolute" }}
-        >
-          <List>
-            <ListItem>
-              <ListItemPrefix>
-                <FolderIcon className="h-5 w-5" />
-              </ListItemPrefix>
-              Reassign folders
-            </ListItem>
-            <ListItem
-              onClick={() => {
-                setOpenRenameDialog(true);
-              }}
-            >
-              <ListItemPrefix>
-                <WrenchIcon className="h-5 w-5" />
-              </ListItemPrefix>
-              Rename
-            </ListItem>
-            <ListItem onClick={deleteSelectedNote}>
-              <ListItemPrefix>
-                <TrashIcon className="h-5 w-5" />
-              </ListItemPrefix>
-              Delete
-            </ListItem>
-          </List>
-        </Card>
-      )}
+      <ContextMenu
+        position={position}
+        onRename={() => setOpenRenameDialog(true)}
+        onDelete={deleteSelectedNote}
+      >
+        <ListItem>
+          <ListItemPrefix>
+            <FolderIcon className="h-5 w-5" />
+          </ListItemPrefix>
+          Reassign folders
+        </ListItem>
+      </ContextMenu>
       <Dialog open={openRenameDialog} handler={setOpenRenameDialog}>
         <DialogHeader>Rename current note</DialogHeader>
         <DialogBody>
