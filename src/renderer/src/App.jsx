@@ -14,7 +14,7 @@ function App() {
 	return (
 		<div
 			onClick={setEventOnClick}
-			className="grid grid-cols-1 sm:grid-cols-3 gap-1 min-h-screen min-w-screen flex-col"
+			className="grid grid-cols-1 md:grid-cols-3 gap-1 min-h-screen min-w-screen flex-col"
 		>
 			<Sidebar
 				setCurrentFolder={setCurrentFolder}
