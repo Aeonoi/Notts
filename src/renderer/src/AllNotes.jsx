@@ -12,9 +12,8 @@ import {
   ListItemPrefix,
 } from "@material-tailwind/react";
 import { FolderIcon, WrenchIcon, TrashIcon } from "@heroicons/react/24/solid";
-const API_BASE_URL = "http://localhost:5000/api";
 import "../../input.css";
-import { deleteMarkdownFile, updateMarkdownFile } from "./backend/app";
+import { deleteMarkdownFile, getNotes, updateMarkdownFile } from "./backend/app";
 
 function AllNotes({
   eventOnClick,
@@ -23,67 +22,26 @@ function AllNotes({
 }) {
   const [notes, setNotes] = useState([]);
 
-  // TODO: Consider changing to function instead of useEffect as it may improve performance
-  // TODO: When creating a new note, clicking on folder does not display that note (requires another fetch)
+  // TODO: Refresh the list when a new note is created in the current folder.
+  const [refreshKey, setRefreshKey] = useState(0);
+
   useEffect(() => {
-    async function fetch() {
-      await fetchNotes();
-    }
-    fetch();
+    setNotes([]);
   }, [currentFolderId]);
 
-  // TODO: Refactor to have no fetches and calls the functions in "./backend/app.js"
-  const fetchNotes = async () => {
-    // Show all notes when no folder is selected
-    if (currentFolderId === "") {
-      await fetch(`${API_BASE_URL}/markdown`, {
-        method: "GET",
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    getNotes(currentFolderId, signal)
+      .then((items) => {
+        if (!signal.aborted) setNotes(items);
       })
-        .then((response) => {
-          if (response.ok) {
-            return response.json();
-          }
-          throw new Error("Error");
-        })
-        .then((content) => {
-          setNotes(content);
-        })
-        .catch((error) => console.error("Error: " , error));
-    } else {
-      setNotes([]);
-      await fetch(`${API_BASE_URL}/folder/${currentFolderId}/notes`, {
-        method: "GET",
-      })
-        .then((response) => {
-          if (response.ok) {
-            return response.json();
-          }
-          throw new Error("Error");
-        })
-        .then((content) => {
-          const currentNotes = [];
-          // fetech all "real" notes from the note's ids (gather the note's json)
-          content.map(
-            async (note, index) =>
-              await fetch(`${API_BASE_URL}/markdown/${note}`, { method: "GET" })
-                .then((response) => {
-                  if (response.ok) {
-                    return response.json();
-                  }
-                  throw new Error("Error");
-                })
-                .then((noteContent) => {
-                  currentNotes.push(noteContent);
-                  if (index === content.length - 1) {
-                    setNotes(currentNotes);
-                  }
-                })
-                .catch((error) => console.error("Error: " , error)),
-          );
-        })
-        .catch((error) => console.error("Error: " , error));
-    }
-  };
+      .catch((error) => {
+        if (!signal.aborted) console.error("Error loading notes:", error);
+      });
+
+    return () => controller.abort();
+  }, [currentFolderId, refreshKey]);
 
   // hide context menu when there is a left click detected
   useEffect(() => {
@@ -132,14 +90,17 @@ function AllNotes({
 
   const handleRenameDialog = async (type) => {
     setOpenRenameDialog(!openRenameDialog);
-    // send POST request to create new folder
     if (type === "confirm") {
-      updateMarkdownFile(
-        selectedNoteId,
-        JSON.stringify({ title: currentName }),
-      );
+      try {
+        await updateMarkdownFile(
+          selectedNoteId,
+          JSON.stringify({ title: currentName }),
+        );
+        setRefreshKey((key) => key + 1);
+      } catch (error) {
+        console.error("Error renaming note:", error);
+      }
     }
-    await fetchNotes();
   };
 
   return (
