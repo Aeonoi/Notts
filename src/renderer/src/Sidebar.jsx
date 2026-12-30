@@ -16,11 +16,11 @@ import {
 } from "@material-tailwind/react";
 import {
   FolderIcon,
+  WrenchIcon,
+  TrashIcon,
   Cog6ToothIcon,
   PowerIcon,
   DocumentIcon,
-  WrenchIcon,
-  TrashIcon,
 } from "@heroicons/react/24/solid";
 import { ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import {
@@ -31,6 +31,7 @@ import {
 } from "./backend/app";
 const API_BASE_URL = "http://localhost:5000/api";
 import Greeting from "./Greeting";
+import ContextMenu, { useContextMenu } from "./ContextMenu";
 
 function Sidebar({ setCurrentFolder, eventOnClick }) {
   const user = "User";
@@ -186,17 +187,7 @@ function Sidebar({ setCurrentFolder, eventOnClick }) {
     fetchFolders();
   });
 
-  // Hide context menu whenever there is a left click detected
-  useEffect(() => {
-    if (eventOnClick && eventOnClick.type != "contextmenu") {
-      hideContextMenu();
-    }
-  }, [eventOnClick]);
-
-  // Folder will have a different context menu than a note
-  const [openFolderContextMenu, setOpenFolderContextMenu] = useState(false);
-
-  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const { position, showContextMenu } = useContextMenu(eventOnClick);
   const [folderId, setFolderId] = useState("");
   const [currentName, setCurrentName] = useState("");
   const [openRenameDialog, setOpenRenameDialog] = useState(false);
@@ -213,28 +204,6 @@ function Sidebar({ setCurrentFolder, eventOnClick }) {
       updateFolder(folderId, JSON.stringify({ name: currentName }));
     }
     fetchFolders();
-  };
-
-  const showContextMenu = (event, selectedFolderId, selectedFolderName) => {
-    // Disable the default context menu
-    event.preventDefault();
-
-    setOpenFolderContextMenu(false);
-    const newPosition = {
-      x: event.pageX,
-      y: event.pageY,
-    };
-
-    setFolderId(selectedFolderId);
-    setCurrentName(selectedFolderName);
-
-    setPosition(newPosition);
-    setOpenFolderContextMenu(true);
-  };
-
-  // Hide the custom context menu
-  const hideContextMenu = () => {
-    setOpenFolderContextMenu(false);
   };
 
   const deleteSelectedFolder = () => {
@@ -279,13 +248,12 @@ function Sidebar({ setCurrentFolder, eventOnClick }) {
               {allFolders.map((folder) => (
                 <ListItem
                   key={folder._id}
-                  onClick={(val) => {
-                    setCurrentFolder(folder._id);
-                    hideContextMenu(val);
+                  onClick={() => setCurrentFolder(folder._id)}
+                  onContextMenu={(event) => {
+                    setFolderId(folder._id);
+                    setCurrentName(folder.name);
+                    showContextMenu(event);
                   }}
-                  onContextMenu={(event) =>
-                    showContextMenu(event, folder._id, folder.name)
-                  }
                 >
                   <ListItemPrefix>
                     <ChevronRightIcon strokeWidth={3} className="h-3 w-5" />
@@ -417,30 +385,17 @@ function Sidebar({ setCurrentFolder, eventOnClick }) {
           </Button>
         </DialogFooter>
       </Dialog>
-      {openFolderContextMenu && (
-        <Card
-          style={{ top: position.y, left: position.x, position: "absolute" }}
-        >
-          <List>
-            <ListItem
-              onClick={() => {
-                setOpenRenameDialog(true);
-              }}
-            >
-              <ListItemPrefix>
-                <WrenchIcon className="h-5 w-5" />
-              </ListItemPrefix>
-              Rename
-            </ListItem>
-            <ListItem onClick={deleteSelectedFolder}>
-              <ListItemPrefix>
-                <TrashIcon className="h-5 w-5" />
-              </ListItemPrefix>
-              Delete
-            </ListItem>
-          </List>
-        </Card>
-      )}
+      <ContextMenu
+        position={position}
+        items={[
+          {
+            label: "Rename",
+            icon: WrenchIcon,
+            onClick: () => setOpenRenameDialog(true),
+          },
+          { label: "Delete", icon: TrashIcon, onClick: deleteSelectedFolder },
+        ]}
+      />
 
       <Dialog open={openRenameDialog} handler={setOpenRenameDialog}>
         <DialogHeader>Rename current note</DialogHeader>
