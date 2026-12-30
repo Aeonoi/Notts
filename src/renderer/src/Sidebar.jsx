@@ -16,6 +16,8 @@ import {
 } from "@material-tailwind/react";
 import {
   FolderIcon,
+  WrenchIcon,
+  TrashIcon,
   Cog6ToothIcon,
   PowerIcon,
   DocumentIcon,
@@ -385,8 +387,14 @@ function Sidebar({ setCurrentFolder, eventOnClick }) {
       </Dialog>
       <ContextMenu
         position={position}
-        onRename={() => setOpenRenameDialog(true)}
-        onDelete={deleteSelectedFolder}
+        items={[
+          {
+            label: "Rename",
+            icon: WrenchIcon,
+            onClick: () => setOpenRenameDialog(true),
+          },
+          { label: "Delete", icon: TrashIcon, onClick: deleteSelectedFolder },
+        ]}
       />
 
       <Dialog open={openRenameDialog} handler={setOpenRenameDialog}>

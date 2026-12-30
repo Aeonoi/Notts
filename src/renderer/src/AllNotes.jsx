@@ -6,11 +6,9 @@ import {
   DialogBody,
   DialogHeader,
   DialogFooter,
-  ListItem,
-  ListItemPrefix,
 } from "@material-tailwind/react";
-import { FolderIcon } from "@heroicons/react/24/solid";
 import ContextMenu, { useContextMenu } from "./ContextMenu";
+import { FolderIcon, WrenchIcon, TrashIcon } from "@heroicons/react/24/solid";
 const API_BASE_URL = "http://localhost:5000/api";
 import "../../input.css";
 import { deleteMarkdownFile, updateMarkdownFile } from "./backend/app";
@@ -142,16 +140,16 @@ function AllNotes({
       ))}
       <ContextMenu
         position={position}
-        onRename={() => setOpenRenameDialog(true)}
-        onDelete={deleteSelectedNote}
-      >
-        <ListItem>
-          <ListItemPrefix>
-            <FolderIcon className="h-5 w-5" />
-          </ListItemPrefix>
-          Reassign folders
-        </ListItem>
-      </ContextMenu>
+        items={[
+          { label: "Reassign folders", icon: FolderIcon },
+          {
+            label: "Rename",
+            icon: WrenchIcon,
+            onClick: () => setOpenRenameDialog(true),
+          },
+          { label: "Delete", icon: TrashIcon, onClick: deleteSelectedNote },
+        ]}
+      />
       <Dialog open={openRenameDialog} handler={setOpenRenameDialog}>
         <DialogHeader>Rename current note</DialogHeader>
         <DialogBody>
